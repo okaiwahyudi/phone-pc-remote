@@ -10,7 +10,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['setuptools', 'pkg_resources', 'ssl', '_ssl', '_hashlib', 'asyncio', 'multiprocessing', 'unittest', 'pydoc', 'lzma', 'bz2'],  # tidak dipakai
     noarchive=False,
     optimize=0,
 )
