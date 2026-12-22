@@ -1,0 +1,15 @@
+# data pribadi: PIN, log, QR berisi PIN
+config.json
+pair-qr.png
+*.log
+# hasil bangun
+__pycache__/
+installer/build/
+installer/dist/
+installer/output/
+# berkas lama dan pratinjau, cukup di komputer sendiri
+/buka-touchpad.pyw
+/pasang-autostart.ps1
+/restart-server.bat
+/installer/preview.html
+/installer/okai-logo.jpg

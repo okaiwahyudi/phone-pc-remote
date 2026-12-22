@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OKAI Remote">
+<meta name="theme-color" content="#f2f2f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>OKAI Remote</title>
+<style>
+:root{--bg:#f2f2f0;--panel:#fff;--pad:#e6e5e1;--line:rgba(0,0,0,.1);--press:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#6b6b68;--accent:#2f6fd6;--ok:#2e9e5b;--bad:#d64545}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--panel:#1d1d1d;--pad:#232323;--line:rgba(255,255,255,.1);--press:rgba(255,255,255,.14);--text:#eee;--muted:#9a9a96;--accent:#5b9bff}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px -apple-system,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top) + 6px) 12px calc(env(safe-area-inset-bottom) + 10px)}
+header{display:flex;align-items:center;justify-content:space-between;height:38px;flex:none}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+#pcname{overflow:hidden;text-overflow:ellipsis}
+header{gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--ok)}
+.icons{display:flex;gap:4px}
+.icon{width:40px;height:38px;border:0;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;border-radius:10px;padding:0}
+.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.kbmode #kbBtn{color:var(--accent)}
+#pad{flex:1;min-height:90px;background:var(--pad);border:0.5px solid var(--line);border-radius:18px;position:relative;touch-action:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#hint{font-size:13px;color:var(--muted);text-align:center;line-height:1.7;pointer-events:none;padding:0 40px}
+#strip{position:absolute;right:6px;top:18px;bottom:18px;width:6px;border-radius:3px;background:var(--line);pointer-events:none}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:68px;flex:none}
+.btn{background:var(--pad);border:0.5px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);touch-action:none}
+.btn.down,#keys button.down{background:var(--press)}
+#keys{display:none;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+#keys button{height:42px;background:var(--panel);border:0.5px solid var(--line);border-radius:10px;color:var(--text);font:inherit;font-size:14px;touch-action:none;padding:0}
+#kb{display:none;height:44px;width:100%;border:1px solid var(--accent);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:var(--panel);color:var(--text);outline:none;flex:none;-webkit-user-select:text;user-select:text}
+body.kbmode #keys{display:grid}
+body.kbmode #kb{display:block}
+body.kbmode .btns{height:50px}
+.vol{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;height:42px;flex:none}
+.vol .btn{color:var(--text);gap:4px;font-size:13px}
+.vol svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.kbmode .vol{height:38px}
+body.kbmode .extra{display:none}
+body.kbmode #hint{display:none}
+.seg{display:flex;border:0.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:7px 11px;touch-action:none}
+.seg button.on{background:var(--accent);color:#fff}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#rmView{display:none}
+body.remote #tpView{display:none}
+body.remote #rmView{display:flex}
+body.kbmode #tpView{display:flex}
+body.kbmode #rmView{display:none}
+body.tv .pcOnly,body:not(.tv) .tvOnly{display:none!important}
+body.noZoom .rowZoom,body.noMusic .rowMusic,body.noVol .rowVol{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.grid2 .btn{height:44px;color:var(--text);gap:6px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;flex:none}
+.grid3 .btn{height:52px;color:var(--text);flex-direction:column;gap:3px;font-size:13px}
+.grid2 svg,.grid3 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dpadWrap{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center}
+#dpad{width:240px;height:240px;border-radius:50%;background:var(--pad);border:0.5px solid var(--line);display:grid;grid-template:1fr 1fr 1fr/1fr 1fr 1fr;overflow:hidden;touch-action:none}
+.dk{display:flex;align-items:center;justify-content:center;color:var(--text);touch-action:none}
+.dk svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dk.down{background:var(--press)}
+#dOk{border-radius:50%;background:var(--panel);border:0.5px solid var(--line);margin:6%;font-size:17px;font-weight:600}
+#dOk.down{background:var(--press)}
+.card input[type=search]{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:17px;background:var(--bg);color:var(--text);outline:none;-webkit-appearance:none;-webkit-user-select:text;user-select:text}
+.sub{font-size:13px;color:var(--muted);margin-top:4px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.sheet.show{display:flex}
+.card{background:var(--panel);border-radius:18px;padding:20px;width:100%;max-width:360px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:18px;font-weight:600}
+.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.card input[type=text],.card input[type=tel]{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:22px;letter-spacing:6px;text-align:center;background:var(--bg);color:var(--text);outline:none;-webkit-user-select:text;user-select:text}
+.card .err{color:var(--bad);font-size:13px;min-height:18px}
+.primary{height:46px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:16px}
+.ghost{height:42px;border:0.5px solid var(--line);border-radius:12px;background:none;color:var(--text);font:inherit}
+.row{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.row label{display:flex;justify-content:space-between;color:var(--muted)}
+.row input[type=range]{width:100%}
+.check{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.check input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="status"><span class="dot" id="dot"></span><span id="pcname">Menyambung…</span></div>
+    <div class="seg"><button id="segTp" class="on">Touchpad</button><button id="segRm">Remote</button></div>
+    <div class="icons">
+      <button class="icon" id="kbBtn" aria-label="Keyboard"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+      <button class="icon" id="setBtn" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+  <div class="view" id="tpView">
+  <div id="pad"><span id="hint"><span class="pcOnly">Geser untuk gerak kursor<br>Tap = klik · 2 jari tap = klik kanan<br>2 jari geser = scroll · cubit = zoom<br>tap 2× tahan = drag</span><span class="tvOnly">Geser untuk gerak kursor di TV<br>Tap = klik · 2 jari tap = kembali<br>2 jari geser = scroll<br>tap 2× tahan = seret</span></span><div id="strip"></div></div>
+  <div id="keys" class="pcOnly">
+    <button data-k="esc">Esc</button><button data-k="tab">Tab</button><button data-k="backspace">⌫</button><button data-k="enter">Enter</button>
+    <button data-k="left">←</button><button data-k="up">↑</button><button data-k="down">↓</button><button data-k="right">→</button>
+  </div>
+  <input id="kb" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="enter" placeholder="Ketik di sini, langsung ke layar">
+  <div class="vol extra rowZoom pcOnly">
+    <div class="btn" id="zoomOut" aria-label="Perkecil"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5M7 10h6"/></svg></div>
+    <div class="btn" id="zoomClose">Tutup zoom</div>
+    <div class="btn" id="zoomIn" aria-label="Perbesar"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5M7 10h6M10 7v6"/></svg></div>
+  </div>
+  <div class="vol extra tvOnly">
+    <div class="btn" id="tBack"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>Kembali</div>
+    <div class="btn" id="tHome"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</div>
+    <div class="btn" id="tPlay" aria-label="Play atau pause"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM16 5v14M21 5v14"/></svg></div>
+  </div>
+  <div class="vol extra rowMusic pcOnly">
+    <div class="btn" id="mPrev" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></div>
+    <div class="btn" id="mPlay" aria-label="Play atau pause"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM16 5v14M21 5v14"/></svg></div>
+    <div class="btn" id="mNext" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></div>
+  </div>
+  <div class="vol rowVol">
+    <div class="btn" id="volDown" aria-label="Volume turun"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 12h6"/></svg></div>
+    <div class="btn" id="volMute" aria-label="Bisu"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l6 6M22 9l-6 6"/></svg></div>
+    <div class="btn" id="volUp" aria-label="Volume naik"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 12h6M19 9v6"/></svg></div>
+  </div>
+  <div class="btns pcOnly"><div class="btn" id="lbtn">Klik kiri</div><div class="btn" id="rbtn">Klik kanan</div></div>
+  </div>
+
+  <div class="view" id="rmView">
+    <div class="grid3 tvOnly">
+      <div class="btn" id="tvYt"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</div>
+      <div class="btn" id="tvNf"><svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 3l10 18"/></svg>Netflix</div>
+      <div class="btn" id="tvVd"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Vidio</div>
+    </div>
+    <div class="grid2 tvOnly" style="grid-template-columns:1fr">
+      <div class="btn" id="tvFindYt"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5"/></svg>Cari YouTube</div>
+    </div>
+    <div class="grid3 pcOnly">
+      <div class="btn" id="goCr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.6M8.97 13.75L4.7 6.3M15.03 13.75l-4.3 7.7"/></svg>Chrome</div>
+      <div class="btn" id="goYt"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</div>
+      <div class="btn" id="goNf"><svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 3l10 18"/></svg>Netflix</div>
+    </div>
+    <div class="grid2 pcOnly">
+      <div class="btn" id="findYt"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5"/></svg>Cari YouTube</div>
+      <div class="btn" id="findNf"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5"/></svg>Cari Netflix</div>
+    </div>
+    <div id="dpadWrap">
+      <div id="dpad">
+        <div></div><div class="dk" id="dUp" aria-label="Atas"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></div><div></div>
+        <div class="dk" id="dLeft" aria-label="Kiri"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div><div class="dk" id="dOk">OK</div><div class="dk" id="dRight" aria-label="Kanan"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+        <div></div><div class="dk" id="dDown" aria-label="Bawah"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div><div></div>
+      </div>
+    </div>
+    <div class="vol tvOnly">
+      <div class="btn" id="tBack2"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>Kembali</div>
+      <div class="btn" id="tHome2"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</div>
+      <div class="btn" id="tPlay2" aria-label="Play atau pause"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM16 5v14M21 5v14"/></svg></div>
+    </div>
+    <div class="vol pcOnly">
+      <div class="btn" id="rBack"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>Kembali</div>
+      <div class="btn" id="rPlay" aria-label="Play atau pause"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM16 5v14M21 5v14"/></svg></div>
+      <div class="btn" id="rFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Penuh</div>
+    </div>
+    <div class="vol">
+      <div class="btn" id="rVolDown" aria-label="Volume turun"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 12h6"/></svg></div>
+      <div class="btn" id="rMute" aria-label="Bisu"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l6 6M22 9l-6 6"/></svg></div>
+      <div class="btn" id="rVolUp" aria-label="Volume naik"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 12h6M19 9v6"/></svg></div>
+    </div>
+    <div class="grid2 pcOnly">
+      <div class="btn" id="rPrevItem">⇤ Sebelumnya</div>
+      <div class="btn" id="rNextItem">Berikutnya ⇥</div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="nfSheet">
+  <div class="card">
+    <h2>Cari di Netflix</h2>
+    <input id="nfInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Judul film atau serial">
+    <div class="err" id="nfErr"></div>
+    <button class="primary" id="nfGo">Cari</button>
+    <button class="ghost" id="nfCancel">Batal</button>
+  </div>
+</div>
+
+<div class="sheet" id="pinSheet">
+  <div class="card">
+    <h2>Sambungkan ke <span class="pcOnly">PC</span><span class="tvOnly">TV</span></h2>
+    <p>Masukkan PIN 6 digit yang tampil di <span class="pcOnly">jendela OKAI Remote di PC</span><span class="tvOnly">layar QR di TV</span>.</p>
+    <input id="pinInput" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+    <div class="err" id="pinErr"></div>
+    <button class="primary" id="pinGo">Sambungkan</button>
+  </div>
+</div>
+
+<div class="sheet" id="setSheet">
+  <div class="card">
+    <h2>Pengaturan</h2>
+    <div class="row"><label>Kecepatan kursor <span id="spdV"></span></label><input type="range" id="spd" min="0.4" max="3" step="0.1"></div>
+    <div class="row"><label>Kecepatan scroll <span id="scrV"></span></label><input type="range" id="scr" min="0.3" max="3" step="0.1"></div>
+    <div class="check"><span>Scroll natural (seperti iPhone)</span><input type="checkbox" id="nat"></div>
+    <div class="sub">Tampilkan di touchpad</div>
+    <div class="check pcOnly"><span>Zoom (Magnifier)</span><input type="checkbox" id="optZoom"></div>
+    <div class="check pcOnly"><span>Musik</span><input type="checkbox" id="optMusic"></div>
+    <div class="check"><span>Volume</span><input type="checkbox" id="optVol"></div>
+    <button class="ghost" id="showQr">Tampilkan QR di <span class="pcOnly">PC</span><span class="tvOnly">TV</span></button>
+    <div class="sub" id="showQrNote" style="text-align:center;margin-top:-4px">Untuk menyambungkan HP lain</div>
+    <button class="ghost" id="forget">Lupakan PIN</button>
+    <button class="primary" id="setClose">Selesai</button>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+// ---------- bahasa: Indonesia kalau HP/PC berbahasa Indonesia, selain itu Inggris
+const IS_ID = /^(id|in)\b/i.test(navigator.language || '');
+const EN = {
+  "Menyambung…": "Connecting…",
+  "Butuh PIN": "PIN needed",
+  "Pengaturan": "Settings",
+  "Geser untuk gerak kursor": "Slide to move the cursor",
+  "Tap = klik · 2 jari tap = klik kanan": "Tap = click · 2-finger tap = right-click",
+  "2 jari geser = scroll · cubit = zoom": "2-finger slide = scroll · pinch = zoom",
+  "tap 2× tahan = drag": "double-tap and hold = drag",
+  "Geser untuk gerak kursor di TV": "Slide to move the cursor on the TV",
+  "Tap = klik · 2 jari tap = kembali": "Tap = click · 2-finger tap = back",
+  "2 jari geser = scroll": "2-finger slide = scroll",
+  "tap 2× tahan = seret": "double-tap and hold = drag",
+  "Ketik di sini, langsung ke layar": "Type here, it goes straight to the screen",
+  "Perkecil": "Zoom out",
+  "Tutup zoom": "Close zoom",
+  "Perbesar": "Zoom in",
+  "Kembali": "Back",
+  "Play atau pause": "Play or pause",
+  "Lagu sebelumnya": "Previous track",
+  "Lagu berikutnya": "Next track",
+  "Volume turun": "Volume down",
+  "Bisu": "Mute",
+  "Volume naik": "Volume up",
+  "Klik kiri": "Left click",
+  "Klik kanan": "Right click",
+  "Cari YouTube": "Search YouTube",
+  "Cari Netflix": "Search Netflix",
+  "Atas": "Up",
+  "Kiri": "Left",
+  "Kanan": "Right",
+  "Bawah": "Down",
+  "Penuh": "Full",
+  "⇤ Sebelumnya": "⇤ Previous",
+  "Berikutnya ⇥": "Next ⇥",
+  "Cari di Netflix": "Search Netflix",
+  "Judul film atau serial": "Movie or series title",
+  "Cari": "Search",
+  "Batal": "Cancel",
+  "Sambungkan ke": "Connect to",
+  "Masukkan PIN 6 digit yang tampil di": "Enter the 6-digit PIN shown in",
+  "jendela OKAI Remote di PC": "the OKAI Remote window on your PC",
+  "layar QR di TV": "the QR screen on your TV",
+  "Sambungkan": "Connect",
+  "Kecepatan kursor": "Cursor speed",
+  "Kecepatan scroll": "Scroll speed",
+  "Scroll natural (seperti iPhone)": "Natural scrolling (like iPhone)",
+  "Tampilkan di touchpad": "Show on touchpad",
+  "Musik": "Music",
+  "Tampilkan QR di": "Show QR on",
+  "Untuk menyambungkan HP lain": "To connect another phone",
+  "Lupakan PIN": "Forget PIN",
+  "Selesai": "Done",
+  "PIN harus 6 angka.": "The PIN must be 6 digits.",
+  "Ketik judul dulu.": "Type a title first.",
+  "Belum tersambung.": "Not connected yet.",
+  "PIN salah.": "Wrong PIN.",
+  "Masukkan PIN dulu.": "Enter the PIN first.",
+};
+const tr = s => {
+  if (IS_ID || !s) return s;
+  const wait = s.match(/^Terlalu banyak percobaan\D*(\d+) detik/);
+  return wait ? `Too many attempts. Try again in ${wait[1]} seconds.` : EN[s] || s;
+};
+function translate(roots) {
+  if (IS_ID) return;
+  document.documentElement.lang = 'en';
+  for (const root of roots) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode, k = n.nodeValue.trim(); if (EN[k]) n.nodeValue = n.nodeValue.replace(k, EN[k]); }
+    for (const el of root.querySelectorAll('[aria-label],[placeholder]'))
+      for (const a of ['aria-label', 'placeholder']) { const v = el.getAttribute(a); if (v && EN[v]) el.setAttribute(a, EN[v]); }
+  }
+}
+translate(document.querySelectorAll('#app, .sheet'));
+
+const IS_TV = document.body.classList.contains('tv');
+const S = Object.assign({speed: 1.0, scroll: 1.0, natural: true, view: 'tp', showZoom: true, showMusic: true, showVol: true},JSON.parse(localStorage.getItem('tp-settings') || '{}'));
+const saveS = () => localStorage.setItem('tp-settings', JSON.stringify(S));
+
+// ---------- koneksi
+let pin = localStorage.getItem('tp-pin') || '';
+const hm = location.hash.match(/pin=(\d+)/);
+if (hm) { pin = hm[1]; localStorage.setItem('tp-pin', pin); history.replaceState(null, '', location.pathname); }
+
+let ws = null, authed = false, retry = 400, retryTimer = 0;
+function setStatus(on, name) {
+  $('#dot').classList.toggle('on', on);
+  $('#pcname').textContent = on ? name : (ws && ws.readyState === 1 ? tr('Butuh PIN') : tr('Menyambung…'));
+}
+function connect() {
+  clearTimeout(retryTimer);
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { retry = 400; if (pin) ws.send(JSON.stringify({t: 'auth', pin})); else showPin(''); setStatus(false); };
+  ws.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.t === 'ok') { authed = true; setStatus(true, d.name); $('#pinSheet').classList.remove('show'); }
+    else if (d.t === 'bad') { authed = false; pin = ''; localStorage.removeItem('tp-pin'); setStatus(false); showPin(d.msg); }
+  };
+  ws.onclose = () => { authed = false; setStatus(false); retryTimer = setTimeout(connect, retry); retry = Math.min(retry * 1.6, 4000); };
+}
+function send(o) {
+  // kirim sisa gerakan dulu supaya klik/lepas tombol tidak mendahului gerak kursor
+  if (raf && o.t !== 'm' && o.t !== 's') { cancelAnimationFrame(raf); flush(); }
+  if (ws && authed && ws.readyState === 1) ws.send(JSON.stringify(o));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 15000);
+
+function showPin(msg) { $('#pinErr').textContent = tr(msg || ''); $('#pinSheet').classList.add('show'); }
+$('#pinGo').addEventListener('click', () => {
+  const v = $('#pinInput').value.trim();
+  if (!/^\d{6}$/.test(v)) { $('#pinErr').textContent = tr('PIN harus 6 angka.'); return; }
+  pin = v; localStorage.setItem('tp-pin', pin);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({t: 'auth', pin})); else connect();
+});
+$('#pinInput').addEventListener('input', () => { $('#pinErr').textContent = ''; });
+
+// ---------- antrean gerak (dikirim sekali per frame)
+let mx = 0, my = 0, sx = 0, sy = 0, raf = 0;
+function flush() {
+  raf = 0;
+  if (mx || my) { send({t: 'm', x: +mx.toFixed(2), y: +my.toFixed(2)}); mx = my = 0; }
+  const iy = Math.trunc(sy), ix = Math.trunc(sx);
+  if (iy || ix) { send({t: 's', x: ix, y: iy}); sy -= iy; sx -= ix; }
+}
+const queue = () => { if (!raf) raf = requestAnimationFrame(flush); };
+
+// ---------- touchpad
+const pad = $('#pad');
+const touches = new Map();
+let mode = null, start = 0, maxT = 0, moved = 0, lastMoveT = 0;
+let lastTapEnd = 0, lastTapX = 0, lastTapY = 0, dragArmed = false, dragging = false;
+let vy = 0, vx = 0, inertiaRaf = 0;
+let pinchBase = 0, pinchRef = 0, travel2 = 0;
+function fingerDist() {
+  if (touches.size !== 2) return pinchRef;
+  const [a, b] = [...touches.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function stopInertia() { cancelAnimationFrame(inertiaRaf); inertiaRaf = 0; }
+function startInertia() {
+  const step = () => {
+    vy *= 0.94; vx *= 0.94;
+    if (Math.abs(vy) < 0.03 && Math.abs(vx) < 0.03) { inertiaRaf = 0; return; }
+    sy += vy * 16; sx += vx * 16; queue();
+    inertiaRaf = requestAnimationFrame(step);
+  };
+  inertiaRaf = requestAnimationFrame(step);
+}
+
+pad.addEventListener('touchstart', e => {
+  e.preventDefault();
+  stopInertia();
+  const now = performance.now();
+  if (touches.size === 0) {
+    const t = e.changedTouches[0], r = pad.getBoundingClientRect();
+    start = now; maxT = 0; moved = 0; vx = vy = 0;
+    mode = t.clientX > r.right - 34 ? 'strip' : 'move';
+    dragArmed = mode === 'move' && now - lastTapEnd < 320 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 50;
+  }
+  for (const t of e.changedTouches) touches.set(t.identifier, {x: t.clientX, y: t.clientY});
+  maxT = Math.max(maxT, touches.size);
+  if (touches.size >= 2 && mode !== 'strip') {
+    if (mode !== 'pinch') mode = 'scroll';
+    dragArmed = false;
+    if (dragging) { send({t: 'u', b: 'l'}); dragging = false; }
+    if (touches.size === 2) { pinchBase = pinchRef = fingerDist(); travel2 = 0; }
+  }
+  lastMoveT = now;
+}, {passive: false});
+
+pad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const now = performance.now(), dt = Math.max(4, now - lastMoveT);
+  lastMoveT = now;
+  let dx = 0, dy = 0, n = 0, most = 0;
+  for (const t of e.changedTouches) {
+    const p = touches.get(t.identifier); if (!p) continue;
+    const ex = t.clientX - p.x, ey = t.clientY - p.y;
+    dx += ex; dy += ey; most = Math.max(most, Math.hypot(ex, ey));
+    p.x = t.clientX; p.y = t.clientY; n++;
+  }
+  if (!n) return;
+  dx /= n; dy /= n;
+  moved += most;  // gerak jari terjauh: cubit (jari berlawanan arah) tidak dikira tap
+  if (mode === 'move') {
+    if (touches.size > 1) return;
+    if (dragArmed && !dragging && moved > 6) { dragging = true; send({t: 'd', b: 'l'}); }
+    const v = Math.hypot(dx, dy) / dt;              // px per ms
+    const g = S.speed * (1.3 + Math.min(v, 2.5) * 1.8); // percepatan: geser cepat = kursor lebih jauh
+    mx += dx * g; my += dy * g; queue();
+    return;
+  }
+  // Cubit 2 jari: jarak antar jari berubah jauh lebih banyak daripada jari bergeser bersama.
+  if (mode === 'scroll' && touches.size === 2 && S.showZoom && !IS_TV) {
+    travel2 += Math.hypot(dx, dy);
+    const change = Math.abs(fingerDist() - pinchBase);
+    if (change > 50 && change > travel2 * 0.5) { mode = 'pinch'; pinchRef = pinchBase; sx = sy = vx = vy = 0; }
+  }
+  if (mode === 'pinch') {
+    if (touches.size !== 2) return;
+    const d = fingerDist();
+    if (d - pinchRef > 80) { zoomIn(); pinchRef = d; }
+    else if (d - pinchRef < -80) { zoomOut(); pinchRef = d; }
+    return;
+  }
+  {
+    // roda Windows: positif = naik. Natural: jari turun -> konten turun -> naik.
+    const k = S.scroll * 5;
+    let wy, wx;
+    if (mode === 'strip') { wy = -dy * k * 1.4; wx = 0; }         // strip seperti scrollbar
+    else { const dir = S.natural ? 1 : -1; wy = dy * k * dir; wx = -dx * k * dir; }
+    sy += wy; sx += wx; queue();
+    vy = vy * 0.6 + (wy / dt) * 0.4; vx = vx * 0.6 + (wx / dt) * 0.4;
+  }
+}, {passive: false});
+
+function touchEnd(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) touches.delete(t.identifier);
+  if (touches.size) return;
+  const now = performance.now(), dur = now - start, t = e.changedTouches[0];
+  if (dragging) { send({t: 'u', b: 'l'}); dragging = false; dragArmed = false; lastTapEnd = 0; return; }
+  if (e.type === 'touchend' && dur < 260 && moved < 12 && mode !== 'pinch') {
+    if (maxT === 1 && mode === 'move') { send({t: 'c', b: 'l'}); lastTapEnd = now; lastTapX = t.clientX; lastTapY = t.clientY; return; }
+    if (maxT === 2) send({t: 'c', b: 'r'});
+    else if (maxT >= 3) send({t: 'c', b: 'm'});
+    lastTapEnd = 0;
+    return;
+  }
+  lastTapEnd = 0;
+  if ((mode === 'scroll' || mode === 'strip') && now - lastMoveT < 80) startInertia();
+}
+pad.addEventListener('touchend', touchEnd, {passive: false});
+pad.addEventListener('touchcancel', touchEnd, {passive: false});
+
+// ---------- tombol: aksi saat sentuh, tanpa memindah fokus dari kolom ketik
+function press(el, down, up) {
+  const on = e => { e.preventDefault(); el.classList.add('down'); down && down(); };
+  const off = e => { e.preventDefault(); if (!el.classList.contains('down')) return; el.classList.remove('down'); up && up(); };
+  el.addEventListener('touchstart', on, {passive: false});
+  el.addEventListener('touchend', off, {passive: false});
+  el.addEventListener('touchcancel', off, {passive: false});
+  el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+}
+press($('#lbtn'), () => send({t: 'd', b: 'l'}), () => send({t: 'u', b: 'l'}));
+press($('#rbtn'), () => send({t: 'd', b: 'r'}), () => send({t: 'u', b: 'r'}));
+for (const b of document.querySelectorAll('#keys button')) press(b, () => send({t: 'k', k: b.dataset.k}));
+
+// volume: satu ketukan = satu langkah; ditahan = terus berulang sampai dilepas
+function repeatKey(el, key) {
+  let delay = 0, timer = 0;
+  const stop = () => { clearTimeout(delay); clearInterval(timer); };
+  press(el, () => {
+    stop(); send({t: 'k', k: key});
+    delay = setTimeout(() => { timer = setInterval(() => send({t: 'k', k: key}), 110); }, 400);
+  }, stop);
+}
+repeatKey($('#volDown'), 'voldown');
+repeatKey($('#volUp'), 'volup');
+press($('#volMute'), () => send({t: 'k', k: 'mute'}));
+
+// musik
+press($('#mPrev'), () => send({t: 'k', k: 'prev'}));
+press($('#mPlay'), () => send({t: 'k', k: 'playpause'}));
+press($('#mNext'), () => send({t: 'k', k: 'next'}));
+
+// Magnifier Windows (server mengirim Win+Plus / Win+Minus / Win+Esc)
+const zoomIn = () => send({t: 'zoom', d: 'in'});
+const zoomOut = () => send({t: 'zoom', d: 'out'});
+press($('#zoomIn'), zoomIn);
+press($('#zoomOut'), zoomOut);
+press($('#zoomClose'), () => send({t: 'zoom', d: 'close'}));
+
+// ---------- keyboard
+// Kolom ketik diawali karakter tak terlihat supaya Backspace di kolom kosong tetap terdeteksi.
+const kb = $('#kb'), SENT = '​';
+let prev = '', tvTyped = 0;  // TV: characters typed into the TV's box from this phone
+function resetKb() { kb.value = SENT; prev = ''; }
+resetKb();
+kb.addEventListener('input', () => {
+  let v = kb.value, extra = 0;
+  if (!v.startsWith(SENT)) { extra = 1; v = v.replace(/​/g, ''); } else v = v.slice(SENT.length);
+  const a = Array.from(prev), b = Array.from(v);
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let del = a.length - p + extra;
+  const add = b.slice(p).join('');
+  // TV: an extra Backspace on an empty box means Back in YouTube, so delete only what was typed from here
+  if (IS_TV) { del = Math.min(del, tvTyped); tvTyped += b.length - p - del; }
+  if (del) send({t: 'bs', n: del});
+  if (add) send({t: 'txt', s: add});
+  prev = v;
+  if (b.length > 80) resetKb();
+  else if (extra) { kb.value = SENT + v; kb.setSelectionRange(kb.value.length, kb.value.length); }
+});
+kb.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); send({t: 'k', k: 'enter'}); resetKb(); tvTyped = 0; }
+});
+kb.addEventListener('focus', () => { if (!kb.value.startsWith(SENT)) resetKb(); setTimeout(() => window.scrollTo(0, 0), 50); });
+kb.addEventListener('blur', () => document.body.classList.remove('kbmode'));
+
+const kbBtn = $('#kbBtn');
+function openKb() { document.body.classList.add('kbmode'); resetKb(); kb.focus(); }
+press(kbBtn, null, () => {
+  if (document.body.classList.contains('kbmode')) { kb.blur(); document.body.classList.remove('kbmode'); }
+  else openKb();
+});
+
+// ---------- tampilan touchpad / remote
+function setView(v) {
+  S.view = v; saveS();
+  document.body.classList.toggle('remote', v === 'remote');
+  $('#segTp').classList.toggle('on', v !== 'remote');
+  $('#segRm').classList.toggle('on', v === 'remote');
+  fitDpad();
+}
+press($('#segTp'), null, () => { kb.blur(); setView('tp'); });
+press($('#segRm'), null, () => { kb.blur(); setView('remote'); });
+
+// tombol arah: ditahan = berulang (seperti remote TV)
+repeatKey($('#dUp'), 'up'); repeatKey($('#dDown'), 'down');
+repeatKey($('#dLeft'), 'left'); repeatKey($('#dRight'), 'right');
+press($('#dOk'), () => send({t: 'k', k: IS_TV ? 'ok' : 'enter'}));
+press($('#rBack'), () => send({t: 'k', k: 'esc'}));
+press($('#rPlay'), () => send({t: 'k', k: 'playpause'}));
+press($('#rFull'), () => send({t: 'k', k: 'f'}));
+repeatKey($('#rVolDown'), 'voldown'); repeatKey($('#rVolUp'), 'volup');
+press($('#rMute'), () => send({t: 'k', k: 'mute'}));
+press($('#rPrevItem'), () => send({t: 'k', k: 'tab', m: ['shift']}));
+press($('#rNextItem'), () => send({t: 'k', k: 'tab'}));
+
+// pintasan
+for (const [id, k] of [['tBack', 'esc'], ['tHome', 'home'], ['tPlay', 'playpause'], ['tBack2', 'esc'], ['tHome2', 'home'], ['tPlay2', 'playpause']]) press($('#' + id), () => send({t: 'k', k}));
+press($('#tvYt'), null, () => send({t: 'open', site: 'youtube'}));
+press($('#tvNf'), null, () => send({t: 'open', site: 'netflix'}));
+press($('#tvFindYt'), null, () => { send({t: 'ytsearch'}); tvTyped = 0; openKb(); });
+press($('#tvVd'), null, () => send({t: 'open', site: 'vidio'}));
+press($('#goCr'), null, () => send({t: 'open', site: 'chrome'}));
+press($('#goYt'), null, () => send({t: 'open', site: 'youtube'}));
+press($('#goNf'), null, () => send({t: 'open', site: 'netflix'}));
+press($('#findYt'), null, () => {
+  // "/" = shortcut YouTube ke kolom cari; Ctrl+A memilih teks lama supaya ketikan baru menggantinya
+  send({t: 'k', k: 'slash'});
+  setTimeout(() => send({t: 'k', k: 'a', m: ['ctrl']}), 120);
+  openKb();
+});
+const nfSheet = $('#nfSheet'), nfInput = $('#nfInput');
+press($('#findNf'), null, () => { $('#nfErr').textContent = ''; nfInput.value = ''; nfSheet.classList.add('show'); nfInput.focus(); });
+function nfSubmit() {
+  const q = nfInput.value.trim();
+  if (!q) { $('#nfErr').textContent = tr('Ketik judul dulu.'); return; }
+  send({t: 'nfsearch', q});
+  nfInput.blur(); nfSheet.classList.remove('show');
+}
+$('#nfGo').addEventListener('click', nfSubmit);
+nfInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nfSubmit(); } });
+nfInput.addEventListener('input', () => { $('#nfErr').textContent = ''; });
+$('#nfCancel').addEventListener('click', () => { nfInput.blur(); nfSheet.classList.remove('show'); });
+
+// ukuran tombol arah mengikuti ruang yang tersisa
+function fitDpad() {
+  const w = $('#dpadWrap');
+  if (!w.clientHeight) return;
+  const s = Math.max(140, Math.min(w.clientWidth * 0.86, w.clientHeight - 4, 330));
+  $('#dpad').style.width = $('#dpad').style.height = s + 'px';
+}
+window.addEventListener('resize', fitDpad);
+
+// Sesuaikan tinggi aplikasi dengan area di atas keyboard iPhone.
+const app = $('#app');
+function fit() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  app.style.height = vv.height + 'px';
+  app.style.top = vv.offsetTop + 'px';
+  fitDpad();
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+fit();
+
+// ---------- pengaturan
+const spd = $('#spd'), scr = $('#scr'), nat = $('#nat');
+function showVals() { $('#spdV').textContent = (+S.speed).toFixed(1) + '×'; $('#scrV').textContent = (+S.scroll).toFixed(1) + '×'; }
+spd.value = S.speed; scr.value = S.scroll; nat.checked = S.natural; showVals();
+// baris yang ditampilkan di touchpad
+const ROWS = [['optZoom', 'showZoom', 'noZoom'], ['optMusic', 'showMusic', 'noMusic'], ['optVol', 'showVol', 'noVol']];
+function applyRows() { for (const [, key, cls] of ROWS) document.body.classList.toggle(cls, !S[key]); }
+for (const [id, key] of ROWS) {
+  const el = document.getElementById(id);
+  el.checked = S[key];
+  el.addEventListener('change', () => { S[key] = el.checked; saveS(); applyRows(); });
+}
+applyRows();
+setView(S.view);
+spd.addEventListener('input', () => { S.speed = +spd.value; showVals(); saveS(); });
+scr.addEventListener('input', () => { S.scroll = +scr.value; showVals(); saveS(); });
+nat.addEventListener('change', () => { S.natural = nat.checked; saveS(); });
+press($('#setBtn'), null, () => { kb.blur(); $('#setSheet').classList.add('show'); });
+$('#setClose').addEventListener('click', () => $('#setSheet').classList.remove('show'));
+$('#showQr').addEventListener('click', () => {
+  if (!authed) { $('#showQrNote').textContent = tr('Belum tersambung.'); return; }
+  send({t: 'showqr'});
+  const where = IS_TV ? 'TV' : 'PC';
+  $('#showQrNote').textContent = IS_ID ? `QR tampil di ${where}. Scan dari HP lain.` : `QR is showing on the ${where}. Scan it with the other phone.`;
+});
+$('#forget').addEventListener('click', () => {
+  localStorage.removeItem('tp-pin'); pin = ''; authed = false;
+  $('#setSheet').classList.remove('show'); setStatus(false); showPin('');
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+connect();
+</script>
+</body>
+</html>

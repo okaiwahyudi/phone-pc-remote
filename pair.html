@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>OKAI Remote</title>
+<link rel="icon" href="/icon-180.png">
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--text:#1a1a1a;--muted:#6b6b68;--line:rgba(0,0,0,.1);--ok:#2e9e5b}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--text:#eee;--muted:#9a9a96;--line:rgba(255,255,255,.12)}}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px "Segoe UI",system-ui,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;box-sizing:border-box;text-align:center}
+h1{margin:0;font-size:16px;font-weight:600}
+p{margin:0;color:var(--muted);line-height:1.4;font-size:12px}
+.qr{background:#fff;border-radius:12px;padding:8px;line-height:0}
+.qr svg{width:min(190px,48vh);height:min(190px,48vh)}
+.pin{font-size:26px;letter-spacing:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.label{font-size:11px;color:var(--muted)}
+.url{font-family:Consolas,monospace;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;user-select:all}
+.status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.tip{font-size:11.5px;line-height:1.45;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:290px;text-align:left}
+.tip b{color:var(--text);font-weight:600}
+.mark{font-size:10.5px;letter-spacing:.5px;color:var(--muted);opacity:.7;margin-top:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sambungkan HP ke OKAI Remote</h1>
+  <p>Scan dengan kamera HP. PIN ikut terisi otomatis.</p>
+  <div class="qr">{{QR}}</div>
+  <div><div class="label">PIN</div><div class="pin">{{PIN}}</div></div>
+  <div><div class="label">Atau buka di browser HP</div><div class="url">{{URL}}</div></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="st">Belum ada perangkat tersambung</span></div>
+  <p>HP harus tersambung ke WiFi yang sama dengan PC ini.</p>
+  <div class="tip"><b>Tips:</b> supaya bisa dibuka seperti aplikasi, tambahkan ke layar HP.<br>
+    <b>iPhone:</b> di Safari ketuk <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>.<br>
+    <b>Android:</b> di Chrome ketuk <b>⋮</b> → <b>Tambahkan ke layar utama</b>.</div>
+  <div class="mark">apps by Okai Wahyudi</div>
+</main>
+<script>
+// ---------- bahasa: Indonesia kalau HP/PC berbahasa Indonesia, selain itu Inggris
+const IS_ID = /^(id|in)\b/i.test(navigator.language || '');
+const EN = {
+  "Sambungkan HP ke OKAI Remote": "Connect your phone to OKAI Remote",
+  "Scan dengan kamera HP. PIN ikut terisi otomatis.": "Scan with your phone camera. The PIN is filled in for you.",
+  "Atau buka di browser HP": "Or open in your phone browser",
+  "Belum ada perangkat tersambung": "No device connected yet",
+  "HP harus tersambung ke WiFi yang sama dengan PC ini.": "Your phone must be on the same WiFi as this PC.",
+  "supaya bisa dibuka seperti aplikasi, tambahkan ke layar HP.": "add it to your home screen to open it like an app.",
+  "di Safari ketuk": "in Safari tap",
+  "Bagikan": "Share",
+  "Tambah ke Layar Utama": "Add to Home Screen",
+  "di Chrome ketuk": "in Chrome tap",
+  "Tambahkan ke layar utama": "Add to Home screen",
+  "Server tidak berjalan": "The server is not running",
+};
+const tr = s => IS_ID ? s : EN[s] || s;
+function translate(roots) {
+  if (IS_ID) return;
+  document.documentElement.lang = 'en';
+  for (const root of roots) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode, k = n.nodeValue.trim(); if (EN[k]) n.nodeValue = n.nodeValue.replace(k, EN[k]); }
+    for (const el of root.querySelectorAll('[aria-label],[placeholder]'))
+      for (const a of ['aria-label', 'placeholder']) { const v = el.getAttribute(a); if (v && EN[v]) el.setAttribute(a, EN[v]); }
+  }
+}
+translate([document.querySelector('main')]);
+
+async function poll() {
+  try {
+    const d = await (await fetch('/pair/status', {cache: 'no-store'})).json();
+    const n = d.devices.length;
+    document.getElementById('dot').classList.toggle('on', n > 0);
+    document.getElementById('st').textContent = n ? `${n} ${IS_ID ? 'perangkat tersambung' : n > 1 ? 'devices connected' : 'device connected'}: ${d.devices.join(', ')}` : tr('Belum ada perangkat tersambung');
+  } catch (e) {
+    document.getElementById('dot').classList.remove('on');
+    document.getElementById('st').textContent = tr('Server tidak berjalan');
+  }
+}
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>
